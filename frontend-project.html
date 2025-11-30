@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ShellAura — Color Tiles</title>
+<style>
+  :root{
+    --bg: linear-gradient(180deg,#fffaf6,#f0fff9);
+    --muted:#55606a;
+    --accent3:#2a9d8f;
+    --accent4:#264653;
+    --shadow: 0 14px 30px rgba(6,12,20,0.08);
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);color:#062026;line-height:1.45}
+
+  /* Header */
+  .header{position:sticky;top:0;z-index:1200;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:rgba(255,255,255,0.98);backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(10,20,25,0.03)}
+  .brand{display:flex;flex-direction:column}
+  .logo{font-size:20px;font-weight:900;color:var(--accent4)}
+  .tag{font-size:12px;color:var(--muted)}
+  .nav{display:flex;gap:16px;align-items:center}
+  .nav a{padding:8px 12px;border-radius:10px;text-decoration:none;font-weight:700;color:var(--accent4)}
+  .controls{display:flex;gap:10px;align-items:center}
+  .user-badge{padding:6px 10px;border-radius:999px;background:linear-gradient(90deg,#eef5f4,#e6f8f7);font-weight:700;color:var(--accent3)}
+
+  /* Hero */
+  .hero{padding:32px 12px}
+  .hero-inner{max-width:1100px;margin:0 auto;text-align:center}
+  .hero h1{font-size:30px;color:var(--accent4)}
+  .muted{color:var(--muted);max-width:760px;margin:10px auto}
+
+  .choices{display:flex;gap:12px;justify-content:center;margin-top:14px}
+  .btn{padding:8px 12px;border-radius:999px;border:0;cursor:pointer;font-weight:800;transition:transform .12s, box-shadow .12s}
+  .btn:active{transform:translateY(1px)}
+  .btn:hover{box-shadow:0 8px 18px rgba(0,0,0,0.06)}
+  .btn.accent{background:linear-gradient(90deg,var(--accent3),var(--accent4));color:#fff;box-shadow:var(--shadow)}
+  .btn.ghost{background:transparent;border:1px solid rgba(0,0,0,0.06);color:var(--accent4)}
+  .btn.big{padding:12px 18px;font-size:15px}
+  .btn.small{padding:6px 8px;font-size:13px;border-radius:10px}
+
+  .section{padding:22px 12px}
+  .container{max-width:1100px;margin:0 auto;padding:0 18px}
+  .hidden{display:none !important}
+  .hidden-section{display:none}
+
+  /* grid & cards */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;margin-top:12px}
+  .card{padding:14px;border-radius:16px;box-shadow:var(--shadow);min-height:140px;display:flex;flex-direction:column;justify-content:space-between;background:#fff;overflow:hidden}
+  .card .top{display:flex;gap:12px;align-items:center}
+  .thumb{width:88px;height:88px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(0,0,0,0.05);overflow:hidden;color:#fff;font-weight:900;font-size:34px}
+  .title{font-weight:900}
+  .subtitle{color:var(--muted);font-size:13px;margin-top:6px}
+
+  .card-foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+  .price{font-weight:900}
+
+  /* colored tile styles */
+  .tile-gradient-1{background:linear-gradient(135deg,#FFB199,#FFDAA8); color:#2b2b2b}
+  .tile-gradient-2{background:linear-gradient(135deg,#D6FFF0,#CAF6E9); color:#123c36}
+  .tile-gradient-3{background:linear-gradient(135deg,#FFF7C6,#FFE6A8); color:#2b2b2b}
+  .tile-gradient-4{background:linear-gradient(135deg,#EAF2FF,#DDEBFF); color:#15304b}
+  .tile-gradient-5{background:linear-gradient(135deg,#FDE2F3,#F8D6E8); color:#2b1b34}
+  .tile-gradient-6{background:linear-gradient(135deg,#E9FFF6,#DFFCF0); color:#0f3b34}
+
+  /* cart drawer */
+  #cartDrawer{position:fixed;right:0;top:0;height:100%;width:420px;background:#fff;box-shadow:-12px 0 40px rgba(0,0,0,0.12);z-index:3000;padding:18px;transform:translateX(105%);transition:transform .26s;display:flex;flex-direction:column}
+  #cartItems{margin-top:12px;flex:1;overflow:auto}
+  .cart-item{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:10px;margin-bottom:12px;background:linear-gradient(180deg,#fff,#fcfcfc);box-shadow:0 6px 14px rgba(10,20,25,0.03)}
+  .qty-controls{display:flex;gap:6px;align-items:center}
+
+  /* modal */
+  .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,10,20,0.45);z-index:4000}
+  .modal.hidden{display:none}
+  .modal-card{width:94%;max-width:760px;background:linear-gradient(180deg,#fff,#fbfffe);padding:18px;border-radius:16px;box-shadow:var(--shadow)}
+
+  .login-grid{display:grid;grid-template-columns:1fr 240px;gap:12px;align-items:center}
+  .login-field{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(0,0,0,0.08)}
+
+  .payment-methods{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+  .pay-tab{padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);cursor:pointer}
+  .pay-tab.active{background:#fff;color:var(--accent4);box-shadow:0 8px 18px rgba(0,0,0,0.04)}
+
+  .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:12px}
+  .gallery-tile{height:150px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:18px;box-shadow:0 8px 20px rgba(0,0,0,0.06)}
+
+  .toast{position:fixed;right:20px;bottom:20px;background:linear-gradient(90deg,#264653,#2a9d8f);color:#fff;padding:10px 14px;border-radius:10px;box-shadow:var(--shadow);z-index:4500}
+  .toast.hidden{display:none}
+
+  @media(max-width:900px){
+    .grid{grid-template-columns:1fr 1fr}
+    .login-grid{grid-template-columns:1fr}
+    #cartDrawer{width:100%}
+  }
+  @media(max-width:520px){
+    .grid{grid-template-columns:1fr}
+    .gallery{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <div class="logo">ShellAura</div>
+      <div class="tag muted">Bridging Culture & Technology</div>
+    </div>
+    <nav class="nav">
+      <a href="#vision">Our Vision</a>
+      <a href="#workshops">Workshops</a>
+      <a href="#shop">Shop</a>
+      <a href="#gallery">Cultural Arts</a>
+    </nav>
+    <div class="controls">
+      <div id="userBadge" class="user-badge hidden"></div>
+      <button id="openLoginBtn" class="btn accent">Login</button>
+      <button id="logoutBtn" class="btn ghost hidden">Logout</button>
+      <button id="openCartBtn" class="btn ghost">Cart</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="top">
+      <div class="hero-inner">
+        <h1>Preserving Cultural Heritage</h1>
+        <p class="muted">A colorful marketplace connecting artisans and global buyers — shop or learn traditional crafts.</p>
+
+        <div id="buyerChoices" class="choices hidden">
+          <button id="btnBuy" class="btn big accent">I want to Buy</button>
+          <button id="btnLearn" class="btn big ghost">I want to Learn</button>
+        </div>
+
+        <div id="teacherChoices" class="choices hidden">
+          <button id="btnDashboard" class="btn big accent">Open Dashboard</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="vision" class="section">
+      <div class="container">
+        <h2>Our Vision</h2>
+        <p class="muted">Empower artisans, preserve traditions, and bring their work to the world.</p>
+      </div>
+    </section>
+
+    <section id="gallery" class="section">
+      <div class="container">
+        <h2>Cultural Arts — Color Tiles</h2>
+        <p class="muted">Tiles use bright gradients representing different crafts (no external images required).</p>
+
+        <div class="gallery" id="galleryGrid">
+          <div class="gallery-tile tile-gradient-1">Weaving — 🧵</div>
+          <div class="gallery-tile tile-gradient-2">Pottery — 🏺</div>
+          <div class="gallery-tile tile-gradient-3">Shell Art — 🐚</div>
+          <div class="gallery-tile tile-gradient-4">Natural Dyes — 🌿</div>
+          <div class="gallery-tile tile-gradient-5">Baskets — 🧺</div>
+          <div class="gallery-tile tile-gradient-6">Embroidery — ✨</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="workshops" class="section section-soft hidden-section">
+      <div class="container">
+        <h2>Workshops & Tutorials</h2>
+        <p class="muted">Learn from artisans via videos and packages.</p>
+        <div id="tutorialsGrid" class="grid"></div>
+      </div>
+    </section>
+
+    <section id="shop" class="section hidden-section">
+      <div class="container">
+        <h2>Handcrafted Treasures</h2>
+        <div class="filters" style="margin-top:12px">
+          <button class="chip active" data-region="all">All</button>
+          <button class="chip" data-region="coastal">Coastal</button>
+          <button class="chip" data-region="hill">Hill</button>
+        </div>
+        <div id="productGrid" class="grid" style="margin-top:14px"></div>
+      </div>
+    </section>
+
+    <section id="teacherArea" class="section hidden">
+      <div class="container">
+        <h2>Teacher / Shopkeeper Dashboard</h2>
+
+        <div class="stats-row">
+          <div class="stat card">
+            <div class="small muted">Daily profit</div>
+            <div id="statDailyProfit" class="big">₹0</div>
+          </div>
+          <div class="stat card">
+            <div class="small muted">Selling items</div>
+            <div id="statSelling" class="big">0</div>
+          </div>
+          <div class="stat card">
+            <div class="small muted">Sold items</div>
+            <div id="statSold" class="big">0</div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px" class="tabs">
+          <button class="tab-btn active" data-tab="listings">Listings</button>
+          <button class="tab-btn" data-tab="tutorials">Tutorials</button>
+          <button class="tab-btn" data-tab="sales">Sales</button>
+        </div>
+
+        <div id="listingsPanel" class="panel tab-pane">
+          <h3>Your Listings</h3>
+          <div class="add-form">
+            <input id="newTitle" placeholder="Title">
+            <input id="newSubtitle" placeholder="Subtitle / region">
+            <select id="newRegion"><option value="coastal">Coastal</option><option value="hill">Hill</option></select>
+            <input id="newPrice" type="number" placeholder="Price (₹)">
+            <button id="addListingBtn" class="btn small accent">Add</button>
+          </div>
+          <div id="listingsGrid" class="grid"></div>
+        </div>
+
+        <div id="tutorialsPanel" class="panel tab-pane hidden">
+          <h3>Your Tutorials</h3>
+          <div class="add-form">
+            <input id="tutTitle" placeholder="Title">
+            <input id="tutDesc" placeholder="Short description">
+            <input id="tutLink" placeholder="YouTube embed URL (iframe src)">
+            <button id="addTutBtn" class="btn small accent">Add Tutorial</button>
+          </div>
+          <div id="tutorialsManageGrid" class="grid"></div>
+        </div>
+
+        <div id="salesPanel" class="panel tab-pane hidden">
+          <h3>Sold Items & Orders</h3>
+          <div id="ordersList" class="grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="section">
+      <div class="container">© ShellAura — Demo</div>
+    </footer>
+  </main>
+
+  <!-- LOGIN MODAL -->
+  <div id="loginModal" class="modal" role="dialog" aria-hidden="false">
+    <div class="modal-card" role="document">
+      <h2>Sign in to ShellAura</h2>
+      <p class="muted">Demo: buyer <strong>b123</strong> · teacher <strong>teach123</strong> · or use <strong>demo</strong></p>
+
+      <form id="loginForm" onsubmit="return false;" style="margin-top:12px">
+        <div class="login-grid">
+          <div>
+            <input id="inName" class="login-field" placeholder="Full name" required>
+            <input id="inEmail" class="login-field" type="email" placeholder="Email (optional)" style="margin-top:8px">
+            <input id="inPass" class="login-field" type="password" placeholder="Password" required style="margin-top:8px">
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <label style="font-weight:700;text-align:center">Role</label>
+            <select id="inRole" class="login-field" required>
+              <option value="teacher">Teacher / Shopkeeper</option>
+              <option value="buyer">Buyer</option>
+            </select>
+            <div style="margin-top:auto;display:flex;gap:8px;justify-content:center">
+              <button id="cancelLogin" type="button" class="btn ghost">Cancel</button>
+              <button id="submitLogin" class="btn accent" type="submit">Enter</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CART DRAWER -->
+  <div id="cartDrawer" aria-hidden="true" style="transform:translateX(105%);">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>Cart</strong>
+      <div><button id="closeCart" class="btn ghost">Close</button></div>
+    </div>
+    <div id="cartItems"></div>
+    <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+      <div style="font-weight:800" id="cartTotal">₹0</div>
+      <button id="checkoutBtn" class="btn accent">Checkout</button>
+    </div>
+  </div>
+
+  <!-- PAYMENT MODAL -->
+  <div id="paymentModal" class="modal hidden" aria-hidden="true">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Choose Payment</strong>
+        <button id="closePayment" class="btn ghost">Close</button>
+      </div>
+
+      <div style="margin-top:12px">
+        <div class="payment-methods" id="paymentMethods">
+          <div class="pay-tab active" data-method="cod">Pay on Delivery</div>
+          <div class="pay-tab" data-method="upi">UPI</div>
+          <div class="pay-tab" data-method="card">Card</div>
+          <div class="pay-tab" data-method="qr">QR Scanner</div>
+        </div>
+
+        <div id="pane-cod" class="pay-pane">Pay when your package arrives (COD) — cash or card to courier.</div>
+
+        <div id="pane-upi" class="pay-pane hidden" style="margin-top:8px">
+          <input id="upiId" placeholder="Your UPI ID (example@bank)" style="width:100%;padding:8px;border-radius:8px;border:1px solid #ddd">
+        </div>
+
+        <div id="pane-card" class="pay-pane hidden" style="margin-top:8px">
+          <input id="cardName" placeholder="Cardholder name" style="width:100%;padding:8px;border-radius:8px;border:1px solid #ddd;margin-bottom:8px">
+          <input id="cardNumber" placeholder="Card number (16 digits)" style="width:100%;padding:8px;border-radius:8px;border:1px solid #ddd;margin-bottom:8px">
+          <div style="display:flex;gap:8px">
+            <input id="cardExp" placeholder="MM/YY" style="flex:1;padding:8px;border-radius:8px;border:1px solid #ddd">
+            <input id="cardCvv" placeholder="CVV" style="width:100px;padding:8px;border-radius:8px;border:1px solid #ddd">
+          </div>
+        </div>
+
+        <div id="pane-qr" class="pay-pane hidden" style="margin-top:8px;display:flex;flex-direction:column;align-items:center">
+          <div style="width:220px;height:220px;border-radius:12px;background:linear-gradient(180deg,#fff,#f7f7f7);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)">
+            <div class="muted">[ QR CODE — simulated ]</div>
+          </div>
+          <div class="muted" style="font-size:13px;margin-top:8px">Scan with your phone to simulate payment</div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px">
+          <button id="cancelPayment" class="btn ghost">Cancel</button>
+          <button id="confirmPayment" class="btn accent">Pay / Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECEIPT MODAL -->
+  <div id="receiptModal" class="modal hidden">
+    <div class="modal-card" style="max-width:520px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Receipt</strong>
+        <button id="closeReceipt" class="btn ghost">Close</button>
+      </div>
+      <div id="receiptContent" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+<script>
+(function(){
+  // ---------- Element refs ----------
+  const loginModal = document.getElementById('loginModal');
+  const loginForm = document.getElementById('loginForm');
+  const inName = document.getElementById('inName');
+  const inEmail = document.getElementById('inEmail');
+  const inRole = document.getElementById('inRole'); // Teacher first
+  const inPass = document.getElementById('inPass');
+  const cancelLogin = document.getElementById('cancelLogin');
+  const openLoginBtn = document.getElementById('openLoginBtn');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const userBadge = document.getElementById('userBadge');
+
+  const buyerChoices = document.getElementById('buyerChoices');
+  const teacherChoices = document.getElementById('teacherChoices');
+  const btnBuy = document.getElementById('btnBuy');
+  const btnLearn = document.getElementById('btnLearn');
+  const btnDashboard = document.getElementById('btnDashboard');
+
+  const shopSection = document.getElementById('shop');
+  const workshopsSection = document.getElementById('workshops');
+  const productGrid = document.getElementById('productGrid');
+  const tutorialsGrid = document.getElementById('tutorialsGrid');
+  const filters = document.querySelectorAll('.chip');
+
+  const cartDrawer = document.getElementById('cartDrawer');
+  const openCartBtn = document.getElementById('openCartBtn');
+  const closeCart = document.getElementById('closeCart');
+  const cartItems = document.getElementById('cartItems');
+  const cartTotalEl = document.getElementById('cartTotal');
+  const checkoutBtn = document.getElementById('checkoutBtn');
+
+  const paymentModal = document.getElementById('paymentModal');
+  const paymentMethods = document.getElementById('paymentMethods');
+  const closePayment = document.getElementById('closePayment');
+  const cancelPayment = document.getElementById('cancelPayment');
+  const confirmPayment = document.getElementById('confirmPayment');
+
+  const paneCod = document.getElementById('pane-cod');
+  const paneUpi = document.getElementById('pane-upi');
+  const paneCard = document.getElementById('pane-card');
+  const paneQr = document.getElementById('pane-qr');
+
+  const upiId = document.getElementById('upiId');
+  const cardName = document.getElementById('cardName');
+  const cardNumber = document.getElementById('cardNumber');
+  const cardExp = document.getElementById('cardExp');
+  const cardCvv = document.getElementById('cardCvv');
+
+  const receiptModal = document.getElementById('receiptModal');
+  const receiptContent = document.getElementById('receiptContent');
+  const closeReceipt = document.getElementById('closeReceipt');
+
+  const teacherArea = document.getElementById('teacherArea');
+  const addListingBtn = document.getElementById('addListingBtn');
+  const newTitle = document.getElementById('newTitle');
+  const newSubtitle = document.getElementById('newSubtitle');
+  const newRegion = document.getElementById('newRegion');
+  const newPrice = document.getElementById('newPrice');
+  const listingsGrid = document.getElementById('listingsGrid');
+
+  const addTutBtn = document.getElementById('addTutBtn');
+  const tutTitle = document.getElementById('tutTitle');
+  const tutDesc = document.getElementById('tutDesc');
+  const tutLink = document.getElementById('tutLink');
+  const tutorialsManageGrid = document.getElementById('tutorialsManageGrid');
+
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  const ordersList = document.getElementById('ordersList');
+  const statDailyProfit = document.getElementById('statDailyProfit');
+  const statSelling = document.getElementById('statSelling');
+  const statSold = document.getElementById('statSold');
+
+  const toastEl = document.getElementById('toast');
+
+  // ---------- storage & data ----------
+  const STORAGE_KEY = 'shellAura_color_tiles_v1';
+  const SESSION_KEY = 'shellAura_session_v1';
+
+  const defaultData = {
+    // thumbnails replaced by "color" (use a tile class) and an emoji/icon label
+    products:[
+      {id:'p1',title:'Coastal Shell Necklace',subtitle:'Handmade — Coastal',region:'coastal',price:650, tileClass:'tile-gradient-3', icon:'🐚'},
+      {id:'p2',title:'Hill Weave Basket',subtitle:'Traditional weaving — Hill',region:'hill',price:1200, tileClass:'tile-gradient-2', icon:'🧺'},
+      {id:'p3',title:'Coastal Pottery Vase',subtitle:'Glazed pottery — Coastal',region:'coastal',price:2400, tileClass:'tile-gradient-1', icon:'🏺'},
+      {id:'p4',title:'Handloom Scarf',subtitle:'Natural dyes — Hill',region:'hill',price:950, tileClass:'tile-gradient-4', icon:'🧣'}
+    ],
+    tutorials:[
+      {id:'t1',title:'Weaving Basics',desc:'Start with simple patterns',video:'https://www.youtube.com/embed/dQw4w9WgXcQ'}
+    ],
+    listings:[],
+    orders:[],
+    cart:[]
+  };
+
+  function loadData(){ try{ const raw = localStorage.getItem(STORAGE_KEY); if(!raw){ localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultData)); return structuredClone(defaultData); } return JSON.parse(raw); }catch(e){ console.error(e); localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultData)); return structuredClone(defaultData); } }
+  function saveData(d){ localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+  let DATA = loadData();
+
+  function loadSession(){ const raw = localStorage.getItem(SESSION_KEY); return raw ? JSON.parse(raw) : null; }
+  function saveSession(s){ if(s) localStorage.setItem(SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(SESSION_KEY); }
+  let SESSION = loadSession();
+
+  // ---------- utils ----------
+  function uid(prefix=''){ return prefix + Math.random().toString(36).slice(2,9); }
+  function showToast(msg, ms=2000){ toastEl.textContent = msg; toastEl.classList.remove('hidden'); clearTimeout(toastEl._t); toastEl._t = setTimeout(()=>toastEl.classList.add('hidden'), ms); }
+
+  // ---------- renderers ----------
+  function renderHeaderOnAuth(){
+    if(SESSION){
+      userBadge.textContent = (SESSION.name||'User').split(' ')[0];
+      userBadge.classList.remove('hidden');
+      openLoginBtn.classList.add('hidden');
+      logoutBtn.classList.remove('hidden');
+      if(SESSION.role === 'buyer'){ buyerChoices.classList.remove('hidden'); teacherChoices.classList.add('hidden'); teacherArea.classList.add('hidden'); }
+      else { buyerChoices.classList.add('hidden'); teacherChoices.classList.remove('hidden'); teacherArea.classList.remove('hidden'); }
+    } else {
+      userBadge.classList.add('hidden');
+      openLoginBtn.classList.remove('hidden');
+      logoutBtn.classList.add('hidden');
+      buyerChoices.classList.add('hidden');
+      teacherChoices.classList.add('hidden');
+      teacherArea.classList.add('hidden');
+    }
+  }
+
+  let currentRegion = 'all';
+  function renderProducts(region='all'){
+    currentRegion = region;
+    productGrid.innerHTML = '';
+    const items = DATA.products.concat(DATA.listings || []).filter(p => region === 'all' || p.region === region);
+    if(!items.length){ productGrid.innerHTML = <div class="card">No products found.</div>; return; }
+    items.forEach((p, idx)=>{
+      const card = document.createElement('div'); card.className = 'card';
+      card.innerHTML = `
+        <div class="top">
+          <div class="thumb ${p.tileClass || 'tile-gradient-1'}">${p.icon || '🎨'}</div>
+          <div style="flex:1">
+            <div class="title">${p.title}</div>
+            <div class="subtitle">${p.subtitle||''}</div>
+          </div>
+        </div>
+        <div class="card-foot">
+          <div class="price">₹${p.price}</div>
+          <div style="display:flex;gap:8px">
+            <button class="btn small ghost view-btn" data-id="${p.id}">View</button>
+            <button class="btn small accent add-cart" data-id="${p.id}">Add</button>
+          </div>
+        </div>
+      `;
+      productGrid.appendChild(card);
+    });
+
+    productGrid.querySelectorAll('.add-cart').forEach(b=>b.addEventListener('click', e=> addToCart(e.currentTarget.dataset.id)));
+    productGrid.querySelectorAll('.view-btn').forEach(b=>b.addEventListener('click', e=>{
+      const p = DATA.products.concat(DATA.listings||[]).find(x=>x.id===e.currentTarget.dataset.id);
+      if(p) showToast(${p.title} — ₹${p.price});
+    }));
+  }
+
+  function renderTutorials(){
+    tutorialsGrid.innerHTML = '';
+    if(!DATA.tutorials.length){ tutorialsGrid.innerHTML = <div class="card">No tutorials yet.</div>; return; }
+    DATA.tutorials.forEach(t=>{
+      const c = document.createElement('div'); c.className = 'card';
+      c.innerHTML = `<div style="font-weight:800">${t.title}</div><div class="muted" style="margin-top:8px">${t.desc||''}</div>
+        <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn small ghost watch" data-id="${t.id}">Watch</button></div>`;
+      tutorialsGrid.appendChild(c);
+    });
+    tutorialsGrid.querySelectorAll('.watch').forEach(b=>b.addEventListener('click', e=>{
+      const t = DATA.tutorials.find(x=>x.id===e.currentTarget.dataset.id);
+      if(t) openVideo(t.title,t.video);
+    }));
+  }
+
+  function renderTeacherManage(){
+    listingsGrid.innerHTML = '';
+    if(!DATA.listings.length) listingsGrid.innerHTML = <div class="card">No listings. Add one above.</div>;
+    else {
+      DATA.listings.forEach(l=>{
+        const card = document.createElement('div'); card.className='card';
+        card.innerHTML = `<div style="font-weight:800">${l.title}</div><div class="muted" style="margin-top:6px">${l.subtitle} • ${l.region}</div>
+          <div style="display:flex;justify-content:flex-end;align-items:center;margin-top:12px"><div style="font-weight:900;margin-right:12px">₹${l.price}</div><button class="btn small ghost delete-listing" data-id="${l.id}">Delete</button></div>`;
+        listingsGrid.appendChild(card);
+      });
+      listingsGrid.querySelectorAll('.delete-listing').forEach(b=>b.addEventListener('click', e=>{
+        DATA.listings = DATA.listings.filter(x=>x.id!==e.currentTarget.dataset.id);
+        saveData(DATA); renderProducts(currentRegion); renderTeacherManage(); showToast('Listing removed');
+      }));
+    }
+
+    tutorialsManageGrid.innerHTML = '';
+    if(!DATA.tutorials.length) tutorialsManageGrid.innerHTML = <div class="card">No tutorials.</div>;
+    else {
+      DATA.tutorials.forEach(t=>{
+        const card = document.createElement('div'); card.className='card';
+        card.innerHTML = `<div style="font-weight:800">${t.title}</div><div class="muted" style="margin-top:6px">${t.desc||''}</div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn small ghost play-tut" data-id="${t.id}">Play</button><button class="btn small ghost delete-tut" data-id="${t.id}">Delete</button></div>`;
+        tutorialsManageGrid.appendChild(card);
+      });
+      tutorialsManageGrid.querySelectorAll('.play-tut').forEach(b=>b.addEventListener('click', e=>{
+        const t = DATA.tutorials.find(x=>x.id===e.currentTarget.dataset.id);
+        if(t) openVideo(t.title,t.video);
+      }));
+      tutorialsManageGrid.querySelectorAll('.delete-tut').forEach(b=>b.addEventListener('click', e=>{
+        DATA.tutorials = DATA.tutorials.filter(x=>x.id!==e.currentTarget.dataset.id);
+        saveData(DATA); renderTutorials(); renderTeacherManage(); showToast('Tutorial removed');
+      }));
+    }
+  }
+
+  function renderStats(){
+    const selling = DATA.listings.length || 0;
+    const sold = DATA.orders.length || 0;
+    const profit = DATA.orders.reduce((s,o)=>s+(o.total||0),0);
+    statSelling.textContent = selling; statSold.textContent = sold; statDailyProfit.textContent = ₹${profit};
+
+    ordersList.innerHTML = '';
+    if(!DATA.orders.length) ordersList.innerHTML = <div class="card">No orders yet.</div>;
+    else {
+      DATA.orders.slice().reverse().forEach(o=>{
+        const card = document.createElement('div'); card.className='card';
+        card.innerHTML = `<div style="font-weight:800">Order ${o.id}</div><div class="muted" style="margin-top:6px">${new Date(o.date).toLocaleString()} • ${o.method}</div>
+          <div style="display:flex;justify-content:flex-end;margin-top:12px"><div style="font-weight:900">₹${o.total}</div></div>`;
+        ordersList.appendChild(card);
+      });
+    }
+  }
+
+  // ---------- cart ----------
+  function addToCart(productId){
+    if(!SESSION || SESSION.role !== 'buyer'){ showToast('Please login as buyer to add to cart'); openLogin(); return; }
+    const p = DATA.products.concat(DATA.listings || []).find(x=>x.id===productId);
+    if(!p){ showToast('Product not found'); return; }
+    DATA.cart = DATA.cart || [];
+    const ex = DATA.cart.find(c=>c.productId === p.id);
+    if(ex) ex.qty = (ex.qty||1) + 1;
+    else DATA.cart.push({ cartId: uid('c_'), productId: p.id, title: p.title, price: p.price, subtitle: p.subtitle, qty:1 });
+    saveData(DATA); showToast(${p.title} added to cart); renderCart();
+  }
+
+  function renderCart(){
+    cartItems.innerHTML = '';
+    if(!(DATA.cart && DATA.cart.length)) cartItems.innerHTML = <div class="card">Your cart is empty.</div>;
+    else {
+      DATA.cart.forEach(it=>{
+        const div = document.createElement('div'); div.className = 'cart-item';
+        div.innerHTML = `<div style="flex:1"><div style="font-weight:800">${it.title}</div><div class="muted" style="font-size:13px">${it.subtitle||''}</div></div>
+           <div style="text-align:right"><div style="font-weight:900">₹${(it.price||0) * (it.qty||1)}</div>
+           <div class="qty-controls" style="margin-top:8px"><button class="btn small ghost dec" data-id="${it.cartId}">-</button>
+            <div style="padding:6px;border-radius:6px;border:1px solid rgba(0,0,0,0.06)">${it.qty}</div>
+            <button class="btn small ghost inc" data-id="${it.cartId}">+</button></div>
+            <button class="btn small ghost remove" data-id="${it.cartId}" style="margin-top:8px">Remove</button></div>`;
+        cartItems.appendChild(div);
+      });
+    }
+
+    cartItems.querySelectorAll('.inc').forEach(b=>b.addEventListener('click', e=>{ const id=e.currentTarget.dataset.id; const it=DATA.cart.find(x=>x.cartId===id); if(it){ it.qty=(it.qty||1)+1; saveData(DATA); renderCart(); }}));
+    cartItems.querySelectorAll('.dec').forEach(b=>b.addEventListener('click', e=>{ const id=e.currentTarget.dataset.id; const it=DATA.cart.find(x=>x.cartId===id); if(it){ it.qty=Math.max(1,(it.qty||1)-1); saveData(DATA); renderCart(); }}));
+    cartItems.querySelectorAll('.remove').forEach(b=>b.addEventListener('click', e=>{ const id=e.currentTarget.dataset.id; DATA.cart = (DATA.cart||[]).filter(x=>x.cartId!==id); saveData(DATA); renderCart(); showToast('Removed'); }));
+
+    const total = (DATA.cart||[]).reduce((s,i)=>s + (i.price||0) * (i.qty||1), 0);
+    cartTotalEl.textContent = ₹${total};
+    checkoutBtn.disabled = !DATA.cart || DATA.cart.length === 0;
+    checkoutBtn.style.opacity = checkoutBtn.disabled ? 0.6 : 1;
+  }
+
+  function openCart(){ cartDrawer.style.transform = 'translateX(0)'; cartDrawer.setAttribute('aria-hidden','false'); renderCart(); }
+  function closeCartDrawer(){ cartDrawer.style.transform = 'translateX(105%)'; cartDrawer.setAttribute('aria-hidden','true'); }
+
+  // ---------- video modal ----------
+  function openVideo(title, src){ const vm = document.getElementById('videoModal'); const vf = document.getElementById('videoFrame'); const vt = document.getElementById('videoTitle'); vt.textContent = title||'Tutorial'; vf.src = src||''; vm.classList.remove('hidden'); }
+
+  // ---------- payment ----------
+  function setPaymentMethod(m){
+    paymentMethods.querySelectorAll('.pay-tab').forEach(t=>t.classList.remove('active'));
+    const tab = [...paymentMethods.querySelectorAll('.pay-tab')].find(t=>t.dataset.method===m);
+    if(tab) tab.classList.add('active');
+    paneCod.classList.add('hidden'); paneUpi.classList.add('hidden'); paneCard.classList.add('hidden'); paneQr.classList.add('hidden');
+    if(m==='cod') paneCod.classList.remove('hidden');
+    if(m==='upi') paneUpi.classList.remove('hidden');
+    if(m==='card') paneCard.classList.remove('hidden');
+    if(m==='qr') paneQr.classList.remove('hidden');
+    paymentModal.dataset.method = m;
+  }
+
+  function openPaymentModal(){
+    if(!SESSION || SESSION.role !== 'buyer'){ showToast('Please login as buyer to checkout'); openLogin(); return; }
+    if(!DATA.cart || DATA.cart.length===0){ showToast('Your cart is empty'); return; }
+    paymentModal.classList.remove('hidden'); paymentModal.setAttribute('aria-hidden','false');
+    setPaymentMethod('cod');
+  }
+  function closePaymentModal(){ paymentModal.classList.add('hidden'); paymentModal.setAttribute('aria-hidden','true'); }
+
+  function validateCard(){
+    const num = (cardNumber.value||'').replace(/\s+/g,'');
+    if(!/^\d{16}$/.test(num)) return 'Card number must be 16 digits';
+    if(!/^\d{2}\/\d{2}$/.test(cardExp.value||'')) return 'Expiry must be MM/YY';
+    if(!/^\d{3}$/.test(cardCvv.value||'')) return 'CVV must be 3 digits';
+    if(!cardName.value.trim()) return 'Enter cardholder name';
+    return null;
+  }
+  function validateUpi(){ const id = (upiId.value||'').trim(); if(!id||!/@/.test(id)) return 'Enter valid UPI ID'; return null; }
+
+  async function performPayment(){
+    const method = paymentModal.dataset.method || 'cod';
+    const total = (DATA.cart||[]).reduce((s,i)=>s + (i.price||0) * (i.qty||1), 0);
+
+    if(method === 'card'){ const err = validateCard(); if(err){ showToast(err); return; } showToast('Processing card...'); await new Promise(r=>setTimeout(r,900)); }
+    else if(method === 'upi'){ const err = validateUpi(); if(err){ showToast(err); return; } showToast('Processing UPI...'); await new Promise(r=>setTimeout(r,900)); }
+    else if(method === 'qr'){ showToast('Waiting for QR...'); await new Promise(r=>setTimeout(r,900)); }
+    else showToast('Cash on delivery selected');
+
+    const order = { id: uid('ORD_'), items: DATA.cart.slice(), total, method: method==='cod' ? 'Pay on Delivery' : method==='upi' ? 'UPI' : method==='card' ? 'Card' : 'QR Scanner', date: new Date().toISOString(), payer: SESSION.email || SESSION.name };
+    DATA.orders = DATA.orders || []; DATA.orders.push(order);
+    DATA.cart = []; saveData(DATA);
+    renderCart(); renderStats(); closePaymentModal(); closeCartDrawer();
+    showToast(Order placed — ₹${order.total});
+
+    // receipt
+    receiptContent.innerHTML = <div style="font-weight:900">Order ${order.id}</div><div class="muted" style="margin-top:6px">${new Date(order.date).toLocaleString()}</div>;
+    let listHtml = '<div style="margin-top:12px">';
+    order.items.forEach(it => listHtml += <div style="display:flex;justify-content:space-between;margin:6px 0"><div>${it.title} × ${it.qty}</div><div>₹${it.price*it.qty}</div></div>);
+    listHtml += </div><hr style="margin:12px 0"><div style="display:flex;justify-content:space-between"><div style="font-weight:900">Total</div><div style="font-weight:900">₹${order.total}</div></div><div style="margin-top:8px" class="muted">Method: ${order.method}</div>;
+    receiptContent.innerHTML += listHtml;
+    receiptModal.classList.remove('hidden'); receiptModal.setAttribute('aria-hidden','false');
+  }
+
+  function closeReceiptModal(){ receiptModal.classList.add('hidden'); receiptModal.setAttribute('aria-hidden','true'); }
+
+  // ---------- login ----------
+  function openLogin(){ loginModal.classList.remove('hidden'); loginModal.setAttribute('aria-hidden','false'); }
+  function closeLogin(){ loginModal.classList.add('hidden'); loginModal.setAttribute('aria-hidden','true'); }
+
+  function doLogin({name,email,role,password}){
+    const ok = (role==='buyer' && password==='b123') || (role==='teacher' && password==='teach123') || password==='demo';
+    if(!ok){ showToast('Invalid demo credentials — try b123 (buyer) or teach123 (teacher) or "demo"'); return; }
+    SESSION = { name: name || (role==='buyer'?'Demo Buyer':'Demo Teacher'), email: email || ${role}@demo.local, role };
+    saveSession(SESSION); renderHeaderOnAuth(); renderProducts(currentRegion); renderTutorials(); renderTeacherManage(); renderStats(); closeLogin(); showToast(Welcome, ${SESSION.name.split(' ')[0]});
+  }
+
+  // ---------- events wiring ----------
+  loginForm.addEventListener('submit', e=>{ e.preventDefault(); doLogin({ name: inName.value.trim(), email: inEmail.value.trim(), role: inRole.value, password: inPass.value }); loginForm.reset(); });
+  cancelLogin.addEventListener('click', ()=> closeLogin());
+  openLoginBtn.addEventListener('click', ()=> openLogin());
+  logoutBtn.addEventListener('click', ()=> { SESSION = null; saveSession(null); renderHeaderOnAuth(); showToast('Logged out'); });
+
+  btnBuy.addEventListener('click', ()=> { if(!SESSION || SESSION.role !== 'buyer'){ openLogin(); return; } document.getElementById('shop').classList.remove('hidden-section'); document.getElementById('workshops').classList.add('hidden-section'); window.location.hash='#shop'; });
+  btnLearn.addEventListener('click', ()=> { document.getElementById('workshops').classList.remove('hidden-section'); document.getElementById('shop').classList.add('hidden-section'); window.location.hash='#workshops'; });
+  btnDashboard.addEventListener('click', ()=> { if(!SESSION || SESSION.role !== 'teacher'){ openLogin(); return; } teacherArea.classList.remove('hidden'); window.location.hash='#teacherArea'; });
+
+  openCartBtn.addEventListener('click', ()=> { if(!SESSION || SESSION.role !== 'buyer'){ openLogin(); return; } openCart(); });
+  closeCart.addEventListener('click', ()=> closeCartDrawer());
+  checkoutBtn.addEventListener('click', ()=> openPaymentModal());
+
+  paymentMethods.addEventListener('click', e=>{ const t = e.target.closest('.pay-tab'); if(!t) return; setPaymentMethod(t.dataset.method); });
+  closePayment.addEventListener('click', ()=> closePaymentModal());
+  cancelPayment.addEventListener('click', ()=> closePaymentModal());
+  confirmPayment.addEventListener('click', ()=> performPayment());
+
+  closeReceipt.addEventListener('click', ()=> closeReceiptModal());
+
+  addListingBtn.addEventListener('click', ()=> { if(!SESSION || SESSION.role !== 'teacher'){ openLogin(); return; } const title = newTitle.value.trim(); const subtitle = newSubtitle.value.trim(); const region = newRegion.value; const price = Number(newPrice.value) || 0; if(!title){ showToast('Provide a title'); return; } DATA.listings = DATA.listings||[]; DATA.listings.push({ id: uid('L_'), title, subtitle, region, price, tileClass: ['tile-gradient-1','tile-gradient-2','tile-gradient-3','tile-gradient-4','tile-gradient-5','tile-gradient-6'][Math.floor(Math.random()*6)], icon:'✨' }); saveData(DATA); newTitle.value=newSubtitle.value=newPrice.value=''; renderProducts(currentRegion); renderTeacherManage(); showToast('Listing added'); });
+
+  addTutBtn.addEventListener('click', ()=> { if(!SESSION || SESSION.role !== 'teacher'){ openLogin(); return; } const title = tutTitle.value.trim(); const desc = tutDesc.value.trim(); const link = tutLink.value.trim(); if(!title||!link){ showToast('Provide title & link'); return; } DATA.tutorials = DATA.tutorials||[]; DATA.tutorials.push({ id: uid('T_'), title, desc, video: link }); saveData(DATA); tutTitle.value=tutDesc.value=tutLink.value=''; renderTutorials(); renderTeacherManage(); showToast('Tutorial added'); });
+
+  document.querySelectorAll('.tab-btn').forEach(btn=>btn.addEventListener('click', e=>{ document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active')); e.currentTarget.classList.add('active'); document.querySelectorAll('.tab-pane').forEach(p=>p.classList.add('hidden')); const tab = e.currentTarget.dataset.tab; if(tab==='listings') document.getElementById('listingsPanel').classList.remove('hidden'); if(tab==='tutorials') document.getElementById('tutorialsPanel').classList.remove('hidden'); if(tab==='sales') document.getElementById('salesPanel').classList.remove('hidden'); }));
+
+  filters.forEach(chip=>chip.addEventListener('click', e=>{ filters.forEach(c=>c.classList.remove('active')); e.currentTarget.classList.add('active'); renderProducts(e.currentTarget.dataset.region||'all'); }));
+
+  window.addEventListener('click', e => { if(e.target === paymentModal) closePaymentModal(); if(e.target === receiptModal) closeReceiptModal(); });
+
+  // ---------- init ----------
+  function init(){ renderHeaderOnAuth(); renderProducts(currentRegion); renderTutorials(); renderTeacherManage(); renderStats(); renderCart(); if(!SESSION) openLogin(); }
+  init();
+
+  // expose for quick debug
+  window.ShellAura = { DATA, addToCart, renderCart, openCart };
+
+})(); // IIFE
+</script>
+
+<!-- video modal -->
+<div id="videoModal" class="modal hidden"><div class="modal-card video-card"><div style="display:flex;justify-content:space-between;align-items:center"><strong id="videoTitle">Tutorial</strong><button class="btn ghost" onclick="document.getElementById('videoModal').classList.add('hidden');document.getElementById('videoFrame').src=''">Close</button></div><iframe id="videoFrame" src="" frameborder="0" allowfullscreen style="width:100%;height:420px;margin-top:10px;border-radius:8px"></iframe></div></div>
+
+</body>
+</html>
